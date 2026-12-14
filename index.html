@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TinyTrack live demo</title>
+<meta name="description" content="TinyTrack: smart child safety tracker. Interactive demo of the parent app and chip.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--navy:#1E1B4B;--navy2:#2E2A6B;--amber:#FBBF24;--pink:#DB2777;--teal:#0D9488;--bg:light-dark(#ffffff,#100e2b);--ink:light-dark(#1E1B4B,#eeedfb);--soft:light-dark(#EEF0FF,#1b1842);--card:light-dark(#ffffff,#221f4f);--line:light-dark(#dcdcf0,#3a3672);--mute:light-dark(#5b5880,#aaa7d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+html{scroll-padding-top:72px}.scroll{overflow-x:auto}
+.sec{padding:44px 0}.sec.alt{background:var(--soft)}.sec h2{font-size:clamp(28px,3.4vw,40px);max-width:28ch}.sec .lead{margin:10px 0 0;color:var(--mute);max-width:68ch}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:24px}
+.g2 h3{font-size:19px;margin-bottom:12px}.small{font-size:14px;color:var(--mute)}
+.bar{margin:10px 0}.bar>div{display:flex;justify-content:space-between;font-size:15px;gap:10px}.bar>span{display:block;height:14px;border-radius:8px;background:var(--line);margin-top:4px}.bar>span.us{background:var(--pink)}.bar>span.tl{background:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;background:var(--navy);color:#fff;padding:9px 10px;font-weight:600}td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.box{background:var(--card);border-radius:20px;padding:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes popin{0%{transform:scale(.85);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes slidein{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes wave{0%{r:30;opacity:.9}100%{r:80;opacity:0}}
+@keyframes pinbob{50%{transform:translateY(-3px)}}
+@keyframes zap{0%,100%{opacity:1}50%{opacity:.35}}
+.rv{opacity:0}.rv.in{animation:rise .7s cubic-bezier(.2,.8,.2,1) forwards}
+.rpl{position:absolute;border-radius:50%;background:#ffffff66;transform:scale(0);animation:rpl .6s ease-out forwards;pointer-events:none}
+@keyframes rpl{to{transform:scale(4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--navy);color:#fff;padding:22px 0 26px}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:14px;align-items:center}.brand svg{flex:none}
+.hero h1{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+.hero p{margin:4px 0 0;color:#c7d2fe;font-size:17px}
+.hbtn{display:flex;gap:10px;flex-wrap:wrap}
+.play{background:var(--amber);color:var(--navy)}.ghost{background:#3A3585;color:#fff}
+.nav{background:var(--navy2);position:sticky;top:0;z-index:20}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:4px;padding-bottom:4px}
+.nav a{flex:none;color:#e0e3ff;text-decoration:none;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:500}
+.nav a:hover{background:#3A3585}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div class="brand">
+   <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true" style="overflow:visible"><rect x="2" y="2" width="54" height="54" rx="16" fill="#FBBF24"/><rect x="8" y="8" width="42" height="42" rx="12" fill="#2E2A6B"/><g style="animation:pinbob 1.6s ease-in-out infinite"><path d="M29 15c-6 0-10 4.5-10 10 0 7 10 17 10 17s10-10 10-17c0-5.5-4-10-10-10z" fill="#FBBF24"/><circle cx="29" cy="25" r="4" fill="#2E2A6B"/></g><circle cx="29" cy="29" r="30" fill="none" stroke="#FBBF24" stroke-width="2" style="animation:wave 2.4s ease-out infinite"/></svg>
+   <div><h1>TinyTrack live demo</h1><p>Small chip. Big peace of mind. Know where your child is, without giving them a phone.</p></div>
+  </div>
+  <div class="hbtn"><button class="play" id="story">▶ Play</button><button class="ghost" id="reset">Reset demo</button></div>
+ </div>
+</header>
+
+<style>
+.stage{background:var(--soft);padding:28px 0 34px}
+.grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
+.phone{width:330px;max-width:100%;height:680px;background:#0c0a24;border-radius:46px;padding:12px;box-shadow:0 24px 60px #1e1b4b55;position:relative;animation:float 6s ease-in-out infinite}
+.phone.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-6px) rotate(-1deg)}40%{transform:translateX(6px) rotate(1deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.scr{background:#fff;color:#1E1B4B;border-radius:36px;height:100%;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:10px 24px 4px;font-size:13px;font-weight:600}
+.notch{position:absolute;top:8px;left:50%;width:90px;height:22px;margin-left:-45px;background:#0c0a24;border-radius:14px;z-index:9}
+.apph{display:flex;align-items:center;gap:10px;padding:6px 16px 8px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--amber);display:grid;place-items:center;font-weight:800;color:var(--navy);flex:none}
+.apph b{display:block;font-size:16px;line-height:1.2}.apph small{color:#6b6890;font-size:13px}
+.lock{margin-left:auto;font-size:12px;color:var(--teal);font-weight:600;text-align:right;line-height:1.2}
+.view{flex:1;overflow:auto;position:relative}
+.map{display:block;width:100%;height:auto;background:#eef1f6}
+.card{margin:10px 12px;padding:12px 14px;border-radius:16px;background:#f3f2ff}
+.card b{font-size:17px;display:block}.card small{color:#5b5880;font-size:13px;display:block}
+.mrow{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pill{font-size:13px;padding:3px 10px;border-radius:20px;background:#fff;border:1px solid #dcdcf0}
+.pill.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #ececf6;background:#fff;padding:6px 6px 10px}
+.tabs button{background:none;border-radius:14px;font-size:12px;color:#8a87aa;padding:4px 0;min-height:52px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabs svg{width:34px;height:26px;padding:3px 7px;border-radius:13px;transition:background .2s,color .2s}
+.tabs button.on{color:var(--navy)}.tabs button.on svg{background:#fce7f3;color:var(--pink)}
+.tabs button.tap svg{animation:tap .6s}
+@keyframes tap{0%{box-shadow:0 0 0 0 #DB277766}100%{box-shadow:0 0 0 14px #DB277700}}
+.list{padding:8px 14px}
+.li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px;animation:slidein .4s both}
+.li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.li span small{display:block;color:#6b6890;font-size:13px}
+.empty{color:#6b6890;font-size:14px;padding:12px 2px}
+.ttl{font-weight:700;padding:12px 14px 0;font-size:16px}
+.zone{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eee;font-size:15px}
+.tg{width:50px;height:30px;min-height:30px;padding:0;border-radius:20px;background:#cfcfe0;position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:var(--teal)}.tg.on::after{left:23px}
+.pbtn{width:100%;background:var(--navy);color:#fff;margin-top:10px}
+.plan{border:2px solid #e2e2f0;border-radius:16px;padding:12px 14px;margin:10px 0;width:100%;text-align:left;background:#fff;color:var(--navy);font-weight:400}
+.plan.on{border-color:var(--pink);background:#fdf2f8}
+.plan b{font-size:17px}.plan em{float:right;font-style:normal;font-weight:700}
+.plan ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#4a476f}
+.toast{position:absolute;left:10px;right:10px;top:-150px;background:#1E1B4B;color:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:10px;transition:top .5s cubic-bezier(.34,1.56,.64,1);z-index:8;box-shadow:0 10px 30px #0006}
+.toast.show{top:36px}
+.toast i{font-style:normal;flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13px}
+.toast b{display:block;font-size:15px}.toast small{color:#c7d2fe;font-size:13px}
+.sos{position:absolute;inset:0;background:#be123c;color:#fff;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px}
+.sos.show{display:flex}
+.sos .ring{width:110px;height:110px;border-radius:50%;background:#fff;color:#be123c;display:grid;place-items:center;font-size:30px;font-weight:800;animation:pulse 1s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #fff8}100%{box-shadow:0 0 0 30px #fff0}}
+.sos h3{font-size:26px}.sos p{margin:0;font-size:15px}
+.sos button{background:#fff;color:#be123c;width:100%}.sos .alt{background:#9f1239;color:#fff}
+.login{position:absolute;inset:0;background:#fff;z-index:6;display:flex;flex-direction:column;justify-content:center;padding:30px 26px;gap:12px}
+.login.hide{display:none}
+.login h3{font-size:26px}.login p{margin:0;color:#5b5880;font-size:14px}
+.login label{font-size:13px;font-weight:600}
+.fld{border:2px solid #dcdcf0;border-radius:12px;padding:11px 12px;font-size:16px;color:#1E1B4B}
+.otp{display:flex;gap:8px}.otp span{flex:1;height:48px;border:2px solid #dcdcf0;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:700}
+.otp span.f{border-color:var(--teal)}
+.login button{background:var(--navy);color:#fff}
+</style>
+<section class="stage" id="demo">
+ <div class="wrap grid">
+
+  <div class="phone" id="phone">
+   <div class="scr">
+    <div class="notch"></div>
+    <div class="sbar"><span id="clock">7:30</span><span>2G ▮▮▮</span></div>
+    <div class="apph">
+     <div class="av">A</div>
+     <div><b>Ali</b><small>Class 5 · TinyTrack A</small></div>
+     <div class="lock">🔒 Encrypted<br>parent-only</div>
+    </div>
+    <div class="view" id="view"></div>
+    <nav class="tabs" id="tabs">
+     
+    </nav>
+    <div class="login" id="login">
+     <svg width="54" height="54" viewBox="0 0 58 58" aria-hidden="true"><rect x="2" y="2" width="54" height="54" rx="16" fill="#FBBF24"/><rect x="8" y="8" width="42" height="42" rx="12" fill="#2E2A6B"/><path d="M29 15c-6 0-10 4.5-10 10 0 7 10 17 10 17s10-10 10-17c0-5.5-4-10-10-10z" fill="#FBBF24"/><circle cx="29" cy="25" r="4" fill="#2E2A6B"/></svg>
+     <h3>Welcome back</h3>
+     <p>Only the parent's phone can see Ali's location. Every login needs a one-time code.</p>
+     <label for="ph">Phone number</label>
+     <div class="fld" id="ph">+92 300 1234567</div>
+     <label>Step 2: code sent by SMS</label>
+     <div class="otp" id="otp"><span></span><span></span><span></span><span></span></div>
+     <button id="loginBtn">Send code and log in</button>
+    </div>
+    <div class="toast" id="toast"><i id="tIc">✓</i><div><b id="tT"></b><small id="tS"></small></div></div>
+    <div class="sos" id="sos">
+     <div class="ring">SOS</div>
+     <h3>Ali pressed SOS</h3>
+     <p id="sosP"></p>
+     <button id="sosOk">I'm on my way</button>
+     <button class="alt" id="sosX">Mark as safe</button>
+    </div>
+   </div>
+  </div>
+
+<style>
+.ctrl{display:grid;gap:20px}
+.ctrl h2{font-size:clamp(26px,3vw,34px)}
+.ctrl .lead{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.chipbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:22px;padding:18px}
+@media(max-width:520px){.chipbox{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+.bag{width:190px;height:200px;overflow:visible}
+#waves.emit circle{animation:wave 1s ease-out}#waves.emit circle+circle{animation-delay:.25s}
+#waves.sos circle{stroke:#ef4444;animation:wave .7s ease-out 3}
+.acts button{animation:popin .45s both}
+.stats strong{transition:color .3s}.stats strong.chg{color:var(--teal);animation:zap .5s 3}
+#chipG{cursor:pointer;transition:transform .6s;transform-box:fill-box;transform-origin:center}
+#chipG.off{transform:translate(95px,72px) rotate(30deg)}
+.led{transition:fill .2s}.led.blink{animation:blink .4s infinite}
+@keyframes blink{50%{opacity:.15}}
+.chipinfo b{font-size:19px;display:block}
+.chipinfo p{margin:4px 0 10px;color:var(--mute);font-size:15px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.stats strong{display:block;font-size:22px;color:var(--ink)}
+.sosbtn{background:var(--pink);color:#fff;margin-top:12px}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.acts button{background:var(--card);color:var(--ink);text-align:left;border:1.5px solid var(--line);border-radius:16px;font-weight:600;display:flex;gap:12px;align-items:center;padding:12px 14px;position:relative;transition:transform .15s,border-color .2s,box-shadow .2s}
+.acts button:hover:not(:disabled){transform:translateY(-2px);border-color:var(--teal);box-shadow:0 8px 20px #1e1b4b22}
+.acts button:disabled{opacity:.4;cursor:default}
+.acts button small{display:block;font-weight:400;font-size:13px;color:var(--mute);line-height:1.3}
+.acts i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.acts i svg{width:22px;height:22px}
+.acts button.live{border-color:var(--amber);box-shadow:0 0 0 4px #FBBF2455;opacity:1;animation:glow 1.2s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 7px #FBBF2422}}
+.acts button.done::after{content:"✓";position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fff;font-size:12px;display:grid;place-items:center}
+.sosbtn.live{box-shadow:0 0 0 5px #FBBF2488}
+.storybar{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:12px;border:1.5px solid var(--line)}
+.storybar .top{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);font-weight:600}
+.prog{height:6px;border-radius:4px;background:var(--line);margin:6px 0 8px;overflow:hidden}
+.prog span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--amber));transition:width .4s}
+.note{font-size:15px;color:var(--ink);min-height:24px;margin:0;font-weight:500}
+.pipe{background:var(--navy);color:#fff;border-radius:22px;padding:16px 18px}
+.pipe h3{font-size:18px;margin-bottom:12px}
+.nodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.nodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nodes{position:relative}
+.dot{position:absolute;top:50%;left:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px var(--amber);z-index:2;opacity:0;pointer-events:none}
+.dot.go{animation:travel .75s cubic-bezier(.5,0,.5,1)}
+.dot.sos{background:#fecaca;box-shadow:0 0 14px 5px #ef4444}
+@keyframes travel{0%{left:12%;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:88%;opacity:0}}
+@media(max-width:520px){.dot{display:none}}
+.nd{position:relative;z-index:1;background:#2E2A6B;border-radius:14px;padding:10px;text-align:center;font-size:13px;transition:background .2s,transform .2s;color:#c7d2fe}
+.nd b{display:block;color:#fff;font-size:14px}
+.nd.hot{background:var(--amber);color:var(--navy);transform:translateY(-3px)}.nd.hot b{color:var(--navy)}
+.pkt{margin-top:12px;font:13px/1.5 ui-monospace,Menlo,monospace;color:#c7d2fe;overflow-wrap:anywhere}
+</style>
+  <div class="ctrl">
+   <div>
+    <h2>Press the chip, watch the parent's phone</h2>
+    <p class="lead">The phone is the parent app. The bag carries the chip. Log in on the phone, then use the buttons to play out moments from Ali's day and watch each alert arrive.</p>
+   </div>
+
+   <div class="chipbox">
+    <svg class="bag" viewBox="0 0 190 200" aria-label="School bag with TinyTrack chip">
+     <path d="M60 38c0-22 70-22 70 0" fill="none" stroke="#0f766e" stroke-width="12" stroke-linecap="round"/>
+     <rect x="30" y="40" width="130" height="150" rx="30" fill="#0D9488"/>
+     <rect x="48" y="118" width="94" height="56" rx="16" fill="#14b8a6"/>
+     <rect x="48" y="138" width="94" height="4" fill="#0f766e"/>
+     <rect x="36" y="64" width="10" height="90" rx="5" fill="#0f766e"/>
+     <g id="waves" style="pointer-events:none"><circle cx="48" cy="88" r="30" fill="none" stroke="#FBBF24" stroke-width="3" opacity="0"/><circle cx="48" cy="88" r="30" fill="none" stroke="#FBBF24" stroke-width="3" opacity="0"/></g>
+     <g id="chipG" role="button" tabindex="0" aria-label="Press SOS on the chip">
+      <rect x="18" y="58" width="60" height="60" rx="18" fill="#FBBF24"/>
+      <rect x="24" y="64" width="48" height="48" rx="13" fill="#2E2A6B"/>
+      <path d="M48 70c-6 0-10 4-10 9 0 6 10 15 10 15s10-9 10-15c0-5-4-9-10-9z" fill="#FBBF24"/>
+      <circle cx="48" cy="79" r="3.5" fill="#2E2A6B"/>
+      <circle cx="48" cy="102" r="7" fill="#DB2777"/><text x="48" y="104.5" font-size="6" font-weight="700" fill="#fff" text-anchor="middle" font-family="Fira Sans,sans-serif">SOS</text>
+      <circle class="led" id="led" cx="65" cy="71" r="3" fill="#34d399"/>
+     </g>
+    </svg>
+    <div class="chipinfo">
+     <b>TinyTrack chip</b>
+     <p>4 cm wide · under 30 g · waterproof (IP67) · battery lasts 3–5 days · no screen, no calls. Tap the pink button on the chip, or use the button below.</p>
+     <div class="stats">
+      <span><strong id="bat">82%</strong>battery</span>
+      <span><strong id="upd">1 min</strong>update rate</span>
+      <span><strong id="pk">0</strong>packets sent</span>
+     </div>
+     <button class="sosbtn" id="sosBtn">Press SOS on chip</button>
+    </div>
+   </div>
+
+   <div>
+    <h3 style="font-size:20px;margin-bottom:10px">Try a moment from Ali's day</h3>
+    <div class="acts" id="acts"></div>
+    <div class="storybar"><div class="top"><span id="stepL">Your turn</span><span id="stepC"></span></div><div class="prog"><span id="progB"></span></div><p class="note" id="note">Start by logging in on the phone.</p></div>
+   </div>
+
+   <div class="pipe">
+    <h3>What happens behind the screen</h3>
+    <div class="nodes" id="nodes"><span class="dot" id="dot"></span>
+     <div class="nd" id="n0"><b>1. Chip</b>GPS finds location</div>
+     <div class="nd" id="n1"><b>2. 2G network</b>encrypted packet</div>
+     <div class="nd" id="n2"><b>3. Cloud</b>checks safe zones</div>
+     <div class="nd" id="n3"><b>4. Parent app</b>map + alerts</div>
+    </div>
+    <div class="pkt" id="pkt">Waiting for the first location packet…</div>
+   </div>
+   <p style="margin:0;font-size:13px;color:var(--mute)">Demo prototype: the map, places, times, names and coordinates are simulated sample data.</p>
+  </div>
+ </div>
+</section>
+
+
+<style>
+.why .bar{margin:10px 0}
+.why .bar>span{transform-origin:left;transform:scaleX(0)}.why.in .bar>span{animation:grow 1s cubic-bezier(.2,.8,.2,1) forwards}.why.in .bar:nth-of-type(2)>span{animation-delay:.15s}.why.in .bar:nth-of-type(3)>span{animation-delay:.3s}.why.in .bar:nth-of-type(4)>span{animation-delay:.45s}
+@keyframes grow{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.why .bar>span{transform:none}}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.nums strong{display:block;font-size:clamp(32px,4vw,44px);line-height:1;color:var(--teal);font-weight:800}
+.nums small{font-size:14px;color:var(--mute)}
+</style>
+<section class="sec alt why rv" id="why">
+ <div class="wrap">
+  <h2>Live location for Rs 3,500, less than half the price of a kids' smartwatch</h2>
+  <div class="g2">
+   <div>
+    <h3>Price in Pakistan</h3>
+    <div class="bar"><div><b>TinyTrack chip</b><b>Rs 3,500</b></div><span class="us" style="width:11.7%"></span></div>
+    <div class="bar"><div><span>Cheapest kids GPS watch</span><span>Rs 8,200</span></div><span style="width:27.3%"></span></div>
+    <div class="bar"><div><span>Basic phone + app</span><span>Rs 15,000+</span></div><span style="width:50%"></span></div>
+    <div class="bar"><div><span>Top kids GPS watch</span><span>Rs 30,000</span></div><span style="width:100%"></span></div>
+    <p class="small">Schools buying 30+ chips: Rs 2,900 each. Plans: Basic Rs 200 / month, Plus Rs 350 / month.</p>
+   </div>
+   <div>
+    <h3>What we found when we tested the idea</h3>
+    <div class="nums">
+     <div><strong class="cu" data-v="60.4%">60.4%</strong><small>would use TinyTrack (67.7% of families with children aged 8–13)</small></div>
+     <div><strong class="cu" data-v="84.9%">84.9%</strong><small>ready to pay for the chip</small></div>
+     <div><strong class="cu" data-v="1,107">1,107</strong><small>child abductions recorded in Pakistan in 2025 (Sahil)</small></div>
+     <div><strong class="cu" data-v="5 / 5">5 / 5</strong><small>experts rated the problem as serious</small></div>
+    </div>
+    <p class="small">Survey of 53 people and 5 expert interviews, November 2026.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.foot{background:var(--navy);color:#c7d2fe;padding:22px 0;font-size:14px}
+.foot b{color:#fff}
+</style>
+<footer class="foot">
+ <div class="wrap"><b>TinyTrack</b> · Founder Syed Daniyal Raza · Team: Muhammad Zaeem Nasir Sandhu, Awais Ali, Abdul Qadeer, Yomna Pervaiz, Fizza Rubab, Sami Ullah Dawood · BSCS, The University of Lahore · Entrepreneurship, Fall 2026</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/* ---------- live demo ---------- */
+const P={home:{x:50,y:318,n:'Home'},school:{x:230,y:78,n:'School'},tuition:{x:262,y:292,n:'Tuition'},mosque:{x:150,y:160,n:'Mosque'},market:{x:105,y:200,n:'Liberty market'}};
+const INV=['Father','Grandmother'];
+const S={zones:[{id:'home',r:32,on:true},{id:'school',r:36,on:true},{id:'tuition',r:30,on:true},{id:'mosque',r:26,on:false}],tab:'map',run:0};
+const ic={ok:['#0D9488','✓'],out:['#EA580C','!'],sos:['#DB2777','SOS'],rm:['#be123c','✕'],bat:['#d97706','▮'],info:['#2E2A6B','i'],lock:['#0D9488','🔒']};
+
+const fmt=m=>{let h=Math.floor(m/60)%24,mm=String(Math.floor(m%60)).padStart(2,'0');const ap=h<12?'am':'pm';h=h%12||12;return h+':'+mm+' '+ap};
+const zoneAt=p=>S.zones.filter(z=>z.on&&Math.hypot(P[z.id].x-p.x,P[z.id].y-p.y)<z.r).map(z=>z.id);
+const near=()=>Object.keys(P).find(k=>Math.hypot(P[k].x-S.rep.x,P[k].y-S.rep.y)<16);
+const where=()=>{const z=zoneAt(S.rep)[0]||near();return z?'at '+P[z].n:'on the way'};
+const indoor=()=>!S.moving&&['home','school','tuition','mosque'].includes(near());
+
+let ac;
+function beep(f=880,n=2){try{ac=ac||new AudioContext();for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.18;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)}}catch(e){}}
+
+let tt;
+function toast(k,t,s){const [c,g]=ic[k];$('tIc').style.background=c;$('tIc').textContent=g;$('tT').textContent=t;$('tS').textContent=s;$('toast').classList.add('show');$('phone').classList.remove('shake');void $('phone').offsetWidth;$('phone').classList.add('shake');beep(k==='sos'||k==='rm'?660:880,k==='sos'?4:2);clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),3800)}
+function log(k,t){S.hist.unshift({k,t,at:fmt(S.t)});if(S.tab==='hist')render()}
+function note(s){$('note').textContent=s}
+const famN=()=>S.plan==='plus'?S.fam.length:1;
+
+function mapSVG(){
+ const roadsV=[50,150,230,262],roadsH=[110,200,250,330];
+ const blocks=[[62,122,76,66],[162,122,56,66],[62,212,76,26],[162,212,56,26],[62,262,76,56],[162,262,56,56],[270,122,30,66],[270,212,30,26],[0,122,38,66],[0,212,38,26],[0,262,38,56],[162,8,56,90],[270,8,30,90]];
+ const z=S.zones.filter(z=>z.on).map(z=>`<circle cx="${P[z.id].x}" cy="${P[z.id].y}" r="${z.r}" fill="#0D948822" stroke="#0D9488" stroke-dasharray="4 3"/>`).join('');
+ const pins=Object.values(P).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5" fill="#fff" stroke="#2E2A6B" stroke-width="2"/><text x="${p.x}" y="${p.y-9}" font-size="10" font-weight="600" fill="#2E2A6B" text-anchor="middle">${p.n}</text>`).join('');
+ const tr=S.trail.length>1?S.trail.map(p=>p.x+','+p.y).join(' '):'';
+ return `<svg class="map" viewBox="0 0 300 340" font-family="Fira Sans,sans-serif">
+ <rect width="300" height="340" fill="#eef1f6"/>
+ <rect x="0" y="0" width="140" height="98" fill="#c9ecd6"/><text x="58" y="40" font-size="10" fill="#2f855a" text-anchor="middle">Park</text>
+ <path d="M0 300 C80 290 120 380 300 300" stroke="#bfdbfe" stroke-width="10" fill="none" opacity=".7"/>
+ ${blocks.map(b=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="4" fill="#e1e5ee"/>`).join('')}
+ ${roadsV.map(x=>`<rect x="${x-5}" y="0" width="10" height="340" fill="#fff"/>`).join('')}
+ ${roadsH.map(y=>`<rect x="0" y="${y-5}" width="300" height="10" fill="#fff"/>`).join('')}
+ ${z}<polyline id="trail" points="${tr}" fill="none" stroke="#DB2777" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/>${pins}
+ <g id="mk" style="transition:transform .45s linear" transform="translate(${S.rep.x} ${S.rep.y})">
+  <circle id="acc" r="${indoor()?26:14}" fill="#DB277722" stroke="#DB277766"/>
+  <circle r="10" fill="#DB2777" stroke="#fff" stroke-width="3"/><text y="3.5" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">A</text>
+ </g></svg>`}
+
+const cardTxt=()=>{const ago=Math.round(S.t-S.last);return [`Ali is ${where()}`,`Updated ${ago<1?'just now':ago+' min ago'} · Battery ${S.bat}%${S.attached?'':' · chip removed!'}`,indoor()?'Indoors: mobile-tower positioning, about ±60 m':'Outdoors: GPS, about ±10 m']};
+function render(){
+ const v=$('view');
+ if(S.tab==='map'){
+  const [a,b,c]=cardTxt();
+  v.innerHTML=mapSVG()+`<div class="card"><b id="wh">${a}</b><small id="ag">${b}</small><small id="acT">${c}</small>
+  <div class="mrow"><span class="pill ${S.plan==='plus'?'on':''}">${S.plan==='plus'?'Plus plan':'Basic plan'}</span><span class="pill ${S.school?'on':''}">School mode ${S.school?'on':'off'}</span><span class="pill">${famN()} family</span></div></div>`;
+ } else if(S.tab==='hist'){
+  v.innerHTML=`<div class="ttl">Today's history <small style="font-weight:400;color:#6b6890">(${S.plan==='plus'?'30 days kept':'last 24 hours'})</small></div><div class="list">`+(S.hist.length?S.hist.map(h=>`<div class="li"><i style="background:${ic[h.k][0]}">${ic[h.k][1]}</i><span>${h.t}<small>${h.at}</small></span></div>`).join(''):'<div class="empty">No events yet. Start Ali\'s walk to school.</div>')+'</div>';
+ } else if(S.tab==='zones'){
+  v.innerHTML=`<div class="ttl">Safe zones</div><div class="list">`+S.zones.map((z,i)=>`<div class="zone"><span><b>${P[z.id].n}</b><br><small style="color:#6b6890">${z.r*5} m circle · alert on arrive and leave</small></span><button class="tg ${z.on?'on':''}" data-z="${i}" aria-label="Toggle ${P[z.id].n} zone"></button></div>`).join('')+(S.plan==='basic'?'<div class="empty">Safe-zone alerts need the Plus plan.</div>':'<div class="empty">Turn on Mosque to get an alert when Ali reaches it.</div>')+'</div>';
+ } else if(S.tab==='fam'){
+  const n=famN();
+  v.innerHTML=`<div class="ttl">Family who can see Ali</div><div class="list">`+S.fam.map((f,i)=>`<div class="li" style="${i>=n?'opacity:.4':''}"><i style="background:${i?'#2E2A6B':'#DB2777'}">${f[0]}</i><span>${f}${i?'':' (you)'}<small>${i?'Gets SOS and alerts':'Admin · two-step login on'}</small></span></div>`).join('')+
+  (S.plan==='basic'?'<div class="empty">Basic plan: 1 parent only. Plus adds up to 3 family members.</div>':S.fam.length<3?'<button class="pbtn" id="inv">Invite family member</button>':'<div class="empty">3 of 3 family members.</div>')+'</div>';
+ } else {
+  v.innerHTML=`<div class="list"><button class="plan ${S.plan==='basic'?'on':''}" data-p="basic"><b>Basic</b><em>Rs 200/mo</em><ul><li>Location every 5 minutes</li><li>SOS and low-battery alerts</li><li>1 parent, 24 h history</li></ul></button>
+  <button class="plan ${S.plan==='plus'?'on':''}" data-p="plus"><b>Plus</b><em>Rs 350/mo</em><ul><li>Location every 1 minute</li><li>Safe-zone and removal alerts</li><li>Up to 3 family, 30 days history</li></ul></button>
+  <div class="empty">Chip: Rs 3,500 one time (schools Rs 2,900 for 30+). Tap a plan to switch and watch the demo change.</div></div>`;
+ }
+ head();
+}
+function head(){$('clock').textContent=fmt(S.t).replace(/ (am|pm)/,'');$('bat').textContent=S.bat+'%';$('upd').textContent=S.plan==='plus'?'1 min':'5 min';$('pk').textContent=S.pk}
+function liveCard(){
+ head();if(S.tab!=='map')return;
+ const mk=$('mk');if(mk)mk.setAttribute('transform',`translate(${S.rep.x} ${S.rep.y})`);
+ const [a,b,c]=cardTxt();if($('wh')){$('wh').textContent=a;$('ag').textContent=b;$('acT').textContent=c}
+ const acc=$('acc');if(acc)acc.setAttribute('r',indoor()?26:14);
+ const tr=$('trail');if(tr)tr.setAttribute('points',S.trail.length>1?S.trail.map(p=>p.x+','+p.y).join(' '):'');
+}
+
+let pt;
+function emit(kind){const w=$('waves');w.classList.remove('emit','sos');void w.getBoundingClientRect();w.classList.add(kind||'emit');const d=$('dot');d.classList.remove('go','sos');void d.offsetWidth;d.classList.add('go');if(kind==='sos')d.classList.add('sos')}
+function zonePing(z){const svg=document.querySelector('.map');if(!svg)return;const p=P[z],ns='http://www.w3.org/2000/svg',c=document.createElementNS(ns,'circle');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('fill','none');c.setAttribute('stroke','#0D9488');c.setAttribute('stroke-width','3');c.innerHTML='<animate attributeName="r" from="8" to="60" dur="1s" fill="freeze"/><animate attributeName="opacity" from="1" to="0" dur="1s" fill="freeze"/>';svg.insertBefore(c,$('mk'));setTimeout(()=>c.remove(),1100)}
+function countTo(el,from,to,ms=900,suf=''){const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms),e=1-(1-k)**3;el.textContent=Math.round(from+(to-from)*e)+suf;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function flash(ms=260){[0,1,2,3].forEach(i=>{setTimeout(()=>$('n'+i).classList.add('hot'),i*90);setTimeout(()=>$('n'+i).classList.remove('hot'),i*90+ms)})}
+function packet(){
+ S.pk++;S.rep={...S.pos};S.last=S.t;S.trail.push({...S.rep});
+ const lat=(31.5204+(170-S.rep.y)*0.00004).toFixed(4),lng=(74.3587+(S.rep.x-150)*0.00004).toFixed(4);
+ $('pkt').textContent=`#${S.pk} · ${fmt(S.t)} · ${lat}, ${lng} · battery ${S.bat}% · AES-encrypted → ${famN()} family phone${famN()>1?'s':''} only`;
+ flash();emit();
+ const now=new Set(zoneAt(S.rep));
+ for(const z of now)if(!S.inZ.has(z)){log('ok','Ali reached '+P[z].n);setTimeout(()=>zonePing(z),60);if(S.plan==='plus')toast('ok','Ali reached '+P[z].n,'Safe-zone alert · '+fmt(S.t))}
+ for(const z of S.inZ)if(!now.has(z)){log('out','Ali left '+P[z].n);if(S.plan==='plus')toast('out','Ali left '+P[z].n,'Safe-zone alert · '+fmt(S.t));else note('Basic plan: no safe-zone alert. Switch to Plus in the Plan tab.')}
+ S.inZ=now;liveCard();
+}
+
+const MIN=450;
+function route(b){
+ const a=S.at,r={'home-school':250,'school-home':250,'home-tuition':330,'tuition-home':330,'home-mosque':250,'mosque-home':250}[a+'-'+b]??200;
+ const A=S.pos,B=P[b];return [A,{x:A.x,y:r},{x:B.x,y:r},{x:B.x,y:B.y}];
+}
+function walk(pts,run){
+ return new Promise(res=>{
+  const seg=[];let L=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);seg.push(d);L+=d}
+  let d=0,acc=0;S.moving=true;build();
+  const step=()=>{
+   if(run!==S.run){S.moving=false;return res(false)}
+   d=Math.min(L,d+2.6);let k=d,i=0;while(i<seg.length-1&&k>seg[i]){k-=seg[i];i++}
+   const f=seg[i]?k/seg[i]:1;S.pos={x:pts[i].x+(pts[i+1].x-pts[i].x)*f,y:pts[i].y+(pts[i+1].y-pts[i].y)*f};
+   S.t+=0.1;acc+=0.1;if(Math.random()<.01&&S.bat>16)S.bat--;
+   const done=d>=L;if(done)S.moving=false;
+   if(acc>=(S.plan==='plus'?1:5)-1e-6||done){acc=0;if(S.attached)packet();else liveCard()}else liveCard();
+   if(done){build();return res(true)}
+   pt=setTimeout(step,S.story?30:MIN/10)};
+  step()})}
+
+async function go(to,run=S.run){
+ if(S.moving)return false;if(!S.logged){note('Log in on the phone first.');return false}
+ if(!S.story)note('');S.trail=[{...S.rep}];const ok=await walk(route(to),run);if(ok){S.at=to;build();liveCard()}return ok}
+const wait=(ms,run)=>new Promise(r=>setTimeout(()=>r(run===S.run),ms));
+
+function sos(){
+ if(!S.logged){note('Log in on the phone first.');return}
+ $('led').classList.add('blink');$('led').setAttribute('fill','#ef4444');
+ S.pk++;S.rep={...S.pos};S.last=S.t;head();flash(600);emit('sos');
+ $('pkt').textContent=`#${S.pk} · ${fmt(S.t)} · SOS PRIORITY PACKET · sent instantly to ${famN()} family phone${famN()>1?'s':''}`;
+ $('sosP').textContent=`${fmt(S.t)} · Ali is ${where()}. Live location shared with ${famN()>1?'all '+famN()+' family members':'you'}.`;
+ $('sos').classList.add('show');toast('sos','SOS from Ali','Tap to open live location');log('sos','SOS button pressed · Ali was '+where());
+}
+function ledIdle(){$('led').classList.remove('blink');$('led').setAttribute('fill',!S.attached?'#ef4444':S.bat<=20?'#f59e0b':'#34d399')}
+function sosEnd(msg){$('sos').classList.remove('show');ledIdle();log('info',msg);render()}
+function removeChip(){
+ S.attached=false;$('chipG').classList.add('off');ledIdle();
+ log('rm','Chip pulled off Ali\'s bag · '+where());
+ if(S.plan==='plus')toast('rm','TinyTrack was removed','Motion sensor alert · last seen '+where());else note('Basic plan: no removal alert. That is a Plus feature.');
+ build();render();
+}
+function attach(){S.attached=true;$('chipG').classList.remove('off');ledIdle();log('info','Chip clipped back on');if(!S.story)note('');build();render()}
+function lowBat(){const b0=S.bat;S.bat=15;setTimeout(()=>countTo($('bat'),b0,15,800,'%'),0);ledIdle();log('bat','Battery low (15%)');toast('bat','Ali\'s chip battery is 15%','Charge it tonight · lasts 3–5 days');render()}
+function charge(){const b0=S.bat;S.bat=100;setTimeout(()=>{$('bat').classList.add('chg');countTo($('bat'),b0,100,1400,'%');setTimeout(()=>$('bat').classList.remove('chg'),1600)},0);ledIdle();log('info','Chip charged to 100%');toast('info','Chip fully charged','100% · good for 3–5 days');render()}
+function schoolMode(){S.school=!S.school;log('info','School mode '+(S.school?'on: quiet in class, still tracking':'off'));toast('info','School mode '+(S.school?'on':'off'),S.school?'No sound or light in class. Tracking continues.':'Normal mode');render();build()}
+
+const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={
+ walk:'<circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 2 4M11 15l-1-4"/>',
+ school:'<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/><path d="M12 2v3"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>',
+ mosque:'<path d="M4 21V11a8 8 0 0 1 16 0v10z"/><path d="M12 3v0M10 21v-4a2 2 0 0 1 4 0v4"/><circle cx="12" cy="2.5" r=".5"/>',
+ alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>',
+ home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10M10 21v-6h4v6"/>',
+ unplug:'<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M3 3l18 18"/>',
+ link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+ batlow:'<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M5 10v4"/>',
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+ map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+ hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ zones:'<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 7c-2 0-3.5 1.5-3.5 3.3 0 2.5 3.5 5.7 3.5 5.7s3.5-3.2 3.5-5.7C15.5 8.5 14 7 12 7z"/>',
+ fam:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5"/>',
+ plan:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>'
+};
+$('tabs').innerHTML=[['map','Map'],['hist','History'],['zones','Zones'],['fam','Family'],['plan','Plan']].map(([k,l])=>`<button data-t="${k}">${sv(IC[k])}${l}</button>`).join('');
+const A=[
+ ['walk','#0D9488','Walk Home → School','Safe-zone alerts',()=>go('school'),'school'],
+ ['school','#4338ca','School mode','Quiet in class, still tracks',schoolMode],
+ ['book','#0D9488','Walk to Tuition centre','Leaves school zone',()=>go('tuition'),'tuition'],
+ ['mosque','#0D9488','Walk to the mosque','New safe zone',()=>go('mosque'),'mosque'],
+ ['alert','#EA580C','Wanders off to the market','Outside every safe zone',()=>go('market'),'market'],
+ ['home','#0D9488','Walk back Home','Arrives home safely',()=>go('home'),'home'],
+ ['unplug','#be123c','Chip pulled off the bag','Motion sensor alert',()=>S.attached?removeChip():attach()],
+ ['batlow','#d97706','Battery drops to 15%','Low-battery reminder',lowBat],
+ ['bolt','#059669','Charge chip to 100%','Lasts 3–5 days',charge]
+];
+function build(){
+ setTimeout(()=>S.built=1,800);$('acts').innerHTML=A.map((a,i)=>{let l=a[2],ico=a[0],sub=a[3];
+  if(i===6&&!S.attached){l='Clip chip back on';ico='link';sub='Tracking resumes'}
+  if(i===1){l=S.school?'Turn school mode off':'School mode on'}
+  const dis=a[5]&&(S.moving||S.at===a[5])&&S.live!==i;
+  return `<button data-a="${i}" style="animation-delay:${S.built?0:i*60}ms;${S.built?'animation:none':''}" class="${S.live===i?'live':''} ${S.done.has(i)?'done':''}" ${dis?'disabled':''}><i style="background:${a[1]}">${sv(IC[ico])}</i><span>${l}<small>${sub}</small></span></button>`}).join('');
+}
+
+function login(fast){
+ return new Promise(res=>{
+  $('loginBtn').disabled=true;const sp=$('otp').children,code='4829';let i=0;
+  const t=setInterval(()=>{sp[i].textContent=code[i];sp[i].classList.add('f');i++;if(i===4){clearInterval(t);setTimeout(()=>{$('login').classList.add('hide');S.logged=true;log('lock','Logged in with two-step code');toast('lock','Two-step login verified','Only your phone can see Ali');note('Logged in. Try a moment from Ali\'s day.');render();res()},fast?300:500)}},fast?180:300)})}
+$('loginBtn').onclick=()=>login();
+
+$('acts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(!S.logged){note('Log in on the phone first.');return}A[+b.dataset.a][4]()});
+function tab(t,tap){S.tab=t;document.querySelectorAll('#tabs button').forEach(x=>{x.classList.toggle('on',x.dataset.t===t);x.classList.remove('tap');if(tap&&x.dataset.t===t){void x.offsetWidth;x.classList.add('tap')}});render()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
+$('view').addEventListener('click',e=>{
+ const z=e.target.closest('[data-z]'),p=e.target.closest('[data-p]');
+ if(z){const o=S.zones[+z.dataset.z];o.on=!o.on;S.inZ=new Set(zoneAt(S.rep));log('info',P[o.id].n+' safe zone turned '+(o.on?'on':'off'));render()}
+ if(p){S.plan=p.dataset.p;log('info','Plan changed to '+(S.plan==='plus'?'Plus':'Basic'));render()}
+ if(e.target.id==='inv'){const n=INV[S.fam.length-1];S.fam.push(n);log('info',n+' invited · can now see Ali');toast('info',n+' joined','Gets SOS and safe-zone alerts');render()}
+});
+$('sosBtn').onclick=sos;$('chipG').addEventListener('click',sos);$('chipG').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sos()}});
+$('sosOk').onclick=()=>sosEnd('Parent replied: on my way');$('sosX').onclick=()=>sosEnd('Parent marked Ali as safe');
+
+function reset(){
+ S.run++;clearTimeout(pt);
+ Object.assign(S,{at:'home',pos:{...P.home},rep:{...P.home},bat:82,t:450,last:450,attached:true,hist:[],inZ:new Set(['home']),pk:0,moving:false,school:false,plan:'plus',trail:[],logged:false,story:false,live:-1,done:new Set(),fam:['Mother']});
+ S.zones.forEach(z=>z.on=z.id!=='mosque');
+ $('chipG').classList.remove('off');$('sos').classList.remove('show');ledIdle();$('toast').classList.remove('show');
+ $('login').classList.remove('hide');$('loginBtn').disabled=false;[...$('otp').children].forEach(s=>{s.textContent='';s.classList.remove('f')});
+ $('pkt').textContent='Waiting for the first location packet…';note('Start by logging in on the phone.');$('story').textContent='▶ Play';$('sosBtn').classList.remove('live');$('stepL').textContent='Your turn';$('stepC').textContent='';$('progB').style.width='0';
+ tab('map');build();
+}
+$('reset').onclick=reset;
+
+const TOTAL=16;
+$('story').onclick=async()=>{
+ reset();const run=S.run;S.story=true;$('story').textContent='Playing…';
+ $('demo').scrollIntoView({behavior:'smooth'});
+ let n=0;
+ const st=(txt,i=-1)=>{n++;$('stepL').textContent='Story mode';$('stepC').textContent=`Step ${n} of ${TOTAL}`;$('progB').style.width=(n/TOTAL*100)+'%';note(txt);if(S.live>=0)S.done.add(S.live);S.live=i;$('sosBtn').classList.remove('live');build()};
+ const W=ms=>wait(ms,run);
+ const act=async(i,txt)=>{st(txt,i);if(!await W(900))return false;const r=await A[i][4]();return run===S.run&&r!==false};
+
+ st('Mother logs in. A one-time SMS code means only her phone can open the app.');
+ if(!await W(600))return; await login(true);if(run!==S.run)return;
+ if(!await W(1600))return; st('Family tab: Mother invites Father, so he gets every alert too.');tab('fam',1);
+ if(!await W(1600))return; S.fam.push('Father');log('info','Father invited · can now see Ali');toast('info','Father joined','Gets SOS and safe-zone alerts');render();
+ if(!await W(2400))return; st('Zones tab: she adds the mosque as a new safe zone.');tab('zones',1);
+ if(!await W(1600))return; S.zones[3].on=true;log('info','Mosque safe zone turned on');render();
+ if(!await W(2200))return; st('Plan tab: Basic sends location every 5 min. Plus sends it every minute with safe-zone and removal alerts.');tab('plan',1);
+ if(!await W(1500))return; S.plan='basic';render();
+ if(!await W(1600))return; S.plan='plus';log('info','Plus plan active');render();
+ if(!await W(2000))return; tab('map',1);
+ if(!await act(0,'7:30 am. Ali walks to school. Watch the map.'))return;
+ if(!await W(1200))return; S.done.add(0);S.live=-1;build();
+ if(!await act(1,'In class: school mode keeps the chip silent but still tracking.'))return;
+ if(!await W(2400))return; S.t=13*60+30;S.last=S.t;liveCard();
+ if(!await act(1,'1:30 pm. School is over, school mode goes off.'))return;
+ if(!await W(1600))return;
+ if(!await act(2,'Ali walks to his tuition centre. Parents get a "left School" alert.'))return;
+ if(!await W(1200))return;
+ st('Ali feels unsafe and presses SOS on the chip. Mother and Father both get it instantly.');$('sosBtn').classList.add('live');
+ if(!await W(1200))return; sos();
+ if(!await W(4000))return; sosEnd('Parent replied: on my way');$('sosBtn').classList.remove('live');
+ if(!await W(1200))return; S.t=17*60;S.last=S.t;liveCard();
+ if(!await act(3,'5:00 pm. Ali walks to the mosque, the new safe zone.'))return;
+ if(!await W(1400))return;
+ if(!await act(4,'Ali wanders off to the market, outside every safe zone.'))return;
+ if(!await W(1400))return;
+ if(!await act(6,'Someone pulls the chip off his bag. The motion sensor alerts parents.'))return;
+ if(!await W(3000))return; attach();
+ if(!await act(5,'Chip clipped back on. Ali walks home.'))return;
+ if(!await W(1400))return; S.t=21*60;S.last=S.t;liveCard();
+ if(!await act(7,'9:00 pm. The battery is low, so parents get a reminder.'))return;
+ if(!await W(2600))return;
+ if(!await act(8,'The chip charges overnight to 100%, good for 3 to 5 days.'))return;
+ if(!await W(2400))return; st('History tab: the whole day, every alert, kept for 30 days on Plus.');tab('hist',1);
+ S.done.add(S.live);S.live=-1;S.story=false;build();
+ $('stepL').textContent='Story done';$('stepC').textContent='Now try any button yourself';$('story').textContent='▶ Play';
+};
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');io.unobserve(e.target);e.target.querySelectorAll('.cu').forEach(el=>{const v=el.dataset.v,m=v.match(/^([\d,.]+)(.*)$/);if(!m)return;const to=parseFloat(m[1].replace(/,/g,'')),dec=m[1].includes('.')?1:0,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1200),x=to*(1-(1-k)**3);el.textContent=(dec?x.toFixed(1):Math.round(x).toLocaleString('en-US'))+m[2];if(k<1)requestAnimationFrame(f);else el.textContent=v};requestAnimationFrame(f)})}),{threshold:.2});
+document.querySelectorAll('.rv').forEach(x=>io.observe(x));
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rpl';sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;if(getComputedStyle(b).position==='static')b.style.position='relative';b.style.overflow='hidden';b.appendChild(sp);setTimeout(()=>sp.remove(),650)});
+reset();
+}
+</script>
+</body>
+</html>
